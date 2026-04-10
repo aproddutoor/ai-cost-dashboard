@@ -1,8 +1,9 @@
+{{DATABASE}}.{{SCHEMA}};
 # Cortex AI Cost Dashboard
 
 A unified cost reporting dashboard for all Snowflake Cortex AI services, with dynamic tiered pricing based on account configuration and a Cortex Analyst chatbot.
 
-#### You must hard code your customer's credit rate in the `MERGE INTO CREDIT_BASE_RATES tgt` statement and the `INSERT INTO ADMIN_DB.AI_COSTS.CREDIT_BASE_RATES` statement (currently lines 270 & 278)
+#### You must hard code your customer's credit rate in the `MERGE INTO CREDIT_BASE_RATES tgt` statement and the `INSERT INTO {{DATABASE}}.{{SCHEMA}}.CREDIT_BASE_RATES` statement (currently lines 270 & 278)
 
 ## Overview
 
@@ -23,10 +24,10 @@ Services are classified into two tiers:
 
 | Service Tier | Region Type | Base Rate | Tier Discount | Effective Rate | Period |
 |--------------|-------------|-----------|---------------|----------------|--------|
-| AI_SERVICES | GLOBAL | $2.00 | 3% | $1.94/credit | 2026-04-01 onwards |
-| AI_SERVICES | REGIONAL | $2.20 | 3% | $2.13/credit | 2026-04-01 onwards |
-| STANDARD | ANY | $2.88 | 0% | $2.88/credit | 2026-04-01 onwards |
-| STANDARD | ANY | $3.01 | 0% | $3.01/credit | 2025-01-01 to 2026-03-31 |
+| AI_SERVICES | GLOBAL | $2.00 | 0% | $2.00/credit | 2026-04-01 onwards |
+| AI_SERVICES | REGIONAL | $2.20 | 0% | $2.20/credit | 2026-04-01 onwards |
+| STANDARD | ANY | $3.00 | 0% | $3.00/credit | 2026-04-01 onwards |
+| STANDARD | ANY | $3.00 | 0% | $3.00/credit | 2025-01-01 to 2026-03-31 |
 
 ### Region Detection
 
@@ -71,9 +72,9 @@ This applies to **AI_SERVICES tier only** — STANDARD services use a flat rate 
 2. Open `setup.sql` in a Snowflake worksheet
 3. (Optional) Modify the configuration at the top:
    ```sql
-   USE ROLE SYSADMIN;
-   USE WAREHOUSE DEMO_WH;
-   USE DATABASE ADMIN_DB;
+   USE ROLE ACCOUNTADMIN; -- Use role with appropriate privileges(Create DB, Create Task, IMPORTED PRIVILEGES on SNOWFLAKE DB, USAGE ON WAREHOUSE)
+   USE WAREHOUSE {{WAREHOUSE}};
+   USE DATABASE {{DATABASE}}; 
    ```
 4. Run the entire script
 
@@ -82,32 +83,22 @@ This will create:
 - 1 reference table (`CREDIT_BASE_RATES`) with tiered/regional rates
 - 1 reference table (`REST_API_TOKEN_RATES`) with per-model token rates
 - 2 stored procedures (`REFRESH_CORTEX_AI_COSTS`, `REFRESH_USER_AI_COSTS`) with dynamic pricing logic
-- 1 daily refresh task (runs at 6 AM UTC on `ADMIN_WH`, auto-resumed)
+- 1 daily refresh task (runs at 6 AM UTC on `{{WAREHOUSE}}`, auto-resumed)
 - Initial data load for the last 365 days
 
 ### Step 2: Deploy Streamlit App
 
 ```sql
-CREATE STAGE IF NOT EXISTS ADMIN_DB.AI_COSTS.STREAMLIT_STAGE;
+CREATE STAGE IF NOT EXISTS {{DATABASE}}.{{SCHEMA}}.STREAMLIT_STAGE;
 
-PUT file:///path/to/streamlit_app.py @ADMIN_DB.AI_COSTS.STREAMLIT_STAGE OVERWRITE=TRUE AUTO_COMPRESS=FALSE;
-PUT file:///path/to/cortex_ai_costs_model.yaml @ADMIN_DB.AI_COSTS.STREAMLIT_STAGE OVERWRITE=TRUE AUTO_COMPRESS=FALSE;
+PUT file:///path/to/streamlit_app.py @{{DATABASE}}.{{SCHEMA}}.STREAMLIT_STAGE OVERWRITE=TRUE AUTO_COMPRESS=FALSE;
+PUT file:///path/to/cortex_ai_costs_model.yaml @{{DATABASE}}.{{SCHEMA}}.STREAMLIT_STAGE OVERWRITE=TRUE AUTO_COMPRESS=FALSE;
 
-CREATE OR REPLACE STREAMLIT ADMIN_DB.AI_COSTS.CORTEX_AI_COST_DASHBOARD
-  ROOT_LOCATION='@ADMIN_DB.AI_COSTS.STREAMLIT_STAGE'
+CREATE OR REPLACE STREAMLIT {{DATABASE}}.{{SCHEMA}}.CORTEX_AI_COST_DASHBOARD
+  ROOT_LOCATION='@{{DATABASE}}.{{SCHEMA}}.STREAMLIT_STAGE'
   MAIN_FILE='/streamlit_app.py'
-  QUERY_WAREHOUSE='ASH_WH'
+  QUERY_WAREHOUSE='{{WAREHOUSE}}'
   TITLE='Cortex AI Cost Dashboard';
-```
-
-### Step 3 (Optional): Grant Access to Other Roles
-
-```sql
-GRANT USAGE ON DATABASE ADMIN_DB TO ROLE AI_COST_ROLE;
-GRANT USAGE ON SCHEMA ADMIN_DB.AI_COSTS TO ROLE AI_COST_ROLE;
-GRANT SELECT ON ALL TABLES IN SCHEMA ADMIN_DB.AI_COSTS TO ROLE AI_COST_ROLE;
-GRANT USAGE ON STREAMLIT ADMIN_DB.AI_COSTS.CORTEX_AI_COST_DASHBOARD TO ROLE AI_COST_ROLE;
-GRANT USAGE ON WAREHOUSE ASH_WH TO ROLE AI_COST_ROLE;
 ```
 
 ## Usage
@@ -149,16 +140,16 @@ The dashboard includes an integrated Cortex Analyst chatbot at the bottom, power
 ### Refreshing Data
 
 ```sql
-CALL ADMIN_DB.AI_COSTS.REFRESH_CORTEX_AI_COSTS(90);
-CALL ADMIN_DB.AI_COSTS.REFRESH_USER_AI_COSTS(90);
+CALL {{DATABASE}}.{{SCHEMA}}.REFRESH_CORTEX_AI_COSTS(N); -- # of days
+CALL {{DATABASE}}.{{SCHEMA}}.REFRESH_USER_AI_COSTS(N); -- # of days
 ```
 
 ### Scheduled Refresh
 
-The daily task runs automatically at 6 AM UTC on `ADMIN_WH`. To check status:
+The daily task runs automatically at 6 AM UTC on `{{WAREHOUSE}}`. To check status:
 
 ```sql
-SHOW TASKS LIKE 'REFRESH_CORTEX_AI_COSTS_DAILY' IN SCHEMA ADMIN_DB.AI_COSTS;
+SHOW TASKS LIKE 'REFRESH_CORTEX_AI_COSTS_DAILY' IN SCHEMA {{DATABASE}}.{{SCHEMA}};
 ```
 
 ## File Structure
