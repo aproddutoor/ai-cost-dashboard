@@ -2,7 +2,7 @@
 
 A unified cost reporting dashboard for all Snowflake Cortex AI services, with dynamic tiered pricing based on account configuration and a Cortex Analyst chatbot.
 
-#### You must hard code your customer's credit rate in the `MERGE INTO CREDIT_BASE_RATES tgt` statement and the `INSERT INTO {{DATABASE}}.{{SCHEMA}}.CREDIT_BASE_RATES` statement (currently lines 270 & 278)
+#### You must hard code your customer's credit rate in the `MERGE INTO CREDIT_BASE_RATES tgt` statement and the `INSERT INTO {{DATABASE}}.{{SCHEMA}}.CREDIT_BASE_RATES` statement (command in lines 269 to 282)
 
 ## Overview
 
