@@ -1,4 +1,3 @@
-{{DATABASE}}.{{SCHEMA}};
 # Cortex AI Cost Dashboard
 
 A unified cost reporting dashboard for all Snowflake Cortex AI services, with dynamic tiered pricing based on account configuration and a Cortex Analyst chatbot.
