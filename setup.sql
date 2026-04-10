@@ -937,14 +937,14 @@ CALL REFRESH_USER_AI_COSTS(365);
 CREATE OR REPLACE TASK REFRESH_CORTEX_AI_COSTS_DAILY
   WAREHOUSE = {{WAREHOUSE}}
   SCHEDULE = 'USING CRON 0 6 * * * UTC'
-  COMMENT = 'Daily refresh of Cortex AI cost data - root task'
+  COMMENT = 'Daily refresh of Cortex AI cost data'
 AS
   CALL REFRESH_CORTEX_AI_COSTS(7);
 
 CREATE OR REPLACE TASK REFRESH_USER_AI_COSTS_DAILY
   WAREHOUSE = {{WAREHOUSE}}
   SCHEDULE = 'USING CRON 0 6 * * * UTC'
-  COMMENT = 'Daily refresh of user AI cost data - child task'
+  COMMENT = 'Daily refresh of user AI cost data'
 AS
   CALL REFRESH_USER_AI_COSTS(7);
 
