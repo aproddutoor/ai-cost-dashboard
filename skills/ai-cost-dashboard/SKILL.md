@@ -43,6 +43,7 @@ Streamlit App (CORTEX_AI_COST_DASHBOARD)
 | Role | Deployment role | ACCOUNTADMIN |
 | Credit Rate | Current standard $/credit rate | 2.88 |
 | Historical Rate | Previous $/credit rate (before current) | 3.01 |
+| Tier Discount % | AI_SERVICES tier discount percentage (0-6) | 0 |
 
 ## Intent Detection
 

@@ -2,7 +2,7 @@
 
 A unified cost reporting dashboard for all Snowflake Cortex AI services, with dynamic tiered pricing based on account configuration and a Cortex Analyst chatbot.
 
-#### You must hard code your customer's credit rate in the `MERGE INTO CREDIT_BASE_RATES tgt` statement and the `INSERT INTO {{DATABASE}}.{{SCHEMA}}.CREDIT_BASE_RATES` statement (command in lines 269 to 282)
+#### You must hard code your customer's credit rate in the `MERGE INTO CREDIT_BASE_RATES tgt` statement and the `INSERT INTO {{DATABASE}}.{{SCHEMA}}.CREDIT_BASE_RATES` statement (command in lines 269 to 282). You must also set `{{AI_TIER_DISCOUNT_PCT}}` (0-6) for the AI_SERVICES tier discount.
 
 ## Overview
 
@@ -17,21 +17,21 @@ Services are classified into two tiers:
 | Tier | Services |
 |------|----------|
 | AI_SERVICES | Cortex Code CLI, Cortex Code Snowsight, Cortex Agent, Snowflake Intelligence |
-| STANDARD | All other services (AISQL, Analyst, Search, Document Processing, etc.) |
+| TRADITIONAL | All other services (AISQL, Analyst, Search, Document Processing, etc.) |
 
 ### Credit Rates (`CREDIT_BASE_RATES` table) - Customize with your account pricing
 
 | Service Tier | Region Type | Base Rate | Tier Discount | Effective Rate | Period |
 |--------------|-------------|-----------|---------------|----------------|--------|
-| AI_SERVICES | GLOBAL | $2.00 | 0% | $2.00/credit | 2026-04-01 onwards |
-| AI_SERVICES | REGIONAL | $2.20 | 0% | $2.20/credit | 2026-04-01 onwards |
-| STANDARD | ANY | $3.00 | 0% | $3.00/credit | 2026-04-01 onwards |
-| STANDARD | ANY | $3.00 | 0% | $3.00/credit | 2025-01-01 to 2026-03-31 |
+| AI_SERVICES | GLOBAL | $2.00 | {{AI_TIER_DISCOUNT_PCT}}% | varies | 2026-04-01 onwards |
+| AI_SERVICES | REGIONAL | $2.20 | {{AI_TIER_DISCOUNT_PCT}}% | varies | 2026-04-01 onwards |
+| TRADITIONAL | ANY | $3.00 | 0% | $3.00/credit | 2026-04-01 onwards |
+| TRADITIONAL | ANY | $3.00 | 0% | $3.00/credit | 2025-01-01 to 2026-03-31 |
 
 ### Region Detection
 
 At refresh time, the stored procedures run `SHOW PARAMETERS LIKE 'CORTEX_ENABLED_CROSS_REGION' IN ACCOUNT`.
-This applies to **AI_SERVICES tier only** — STANDARD services use a flat rate regardless of cross-region setting:
+This applies to **AI_SERVICES tier only** — TRADITIONAL services use a flat rate regardless of cross-region setting:
 
 | Parameter Value | Region Type |
 |-----------------|-------------|
@@ -41,33 +41,44 @@ This applies to **AI_SERVICES tier only** — STANDARD services use a flat rate 
 ### Cost Formula
 
 - **AI_SERVICES tier**: `COST_USD = CREDITS × BASE_RATE × (1 - TIER_DISCOUNT_PCT / 100)` (rate depends on GLOBAL/REGIONAL)
-- **STANDARD tier**: `COST_USD = CREDITS × BASE_RATE` (flat rate, no region classification)
+- **TRADITIONAL tier**: `COST_USD = CREDITS × BASE_RATE` (flat rate, no region classification)
 - **REST API**: `COST_USD = (INPUT_TOKENS × INPUT_RATE + OUTPUT_TOKENS × OUTPUT_RATE) / 1,000,000 × (1 - DISCOUNT_PCT/100)` from `REST_API_TOKEN_RATES` table (per Snowflake Credit Consumption Table 6(c))
 
 ## Cortex AI Services Covered
 
 | Service | Description | Cost Basis |
 |---------|-------------|------------|
-| CORTEX_AISQL | AI SQL functions (COMPLETE, EXTRACT, SUMMARIZE, etc.) | Credits (STANDARD) |
-| CORTEX_ANALYST | Text-to-SQL natural language queries | Credits (STANDARD) |
-| CORTEX_DOCUMENT_PROCESSING | Document parsing and extraction | Credits (STANDARD) |
-| CORTEX_FINE_TUNING | Model fine-tuning | Credits (STANDARD) |
-| CORTEX_FUNCTIONS_QUERY | Per-query LLM function details | Credits (STANDARD) |
-| CORTEX_PROVISIONED_THROUGHPUT | PTU consumption | Credits (STANDARD) |
+| CORTEX_AISQL | AI SQL functions (COMPLETE, EXTRACT, SUMMARIZE, etc.) | Credits (TRADITIONAL) |
+| CORTEX_ANALYST | Text-to-SQL natural language queries | Credits (TRADITIONAL) |
+| CORTEX_DOCUMENT_PROCESSING | Document parsing and extraction | Credits (TRADITIONAL) |
+| CORTEX_FINE_TUNING | Model fine-tuning | Credits (TRADITIONAL) |
+| CORTEX_FUNCTIONS_QUERY | Per-query LLM function details | Credits (TRADITIONAL) |
+| CORTEX_PROVISIONED_THROUGHPUT | PTU consumption | Credits (TRADITIONAL) |
 | CORTEX_REST_API | REST API calls | $ per 1M tokens |
-| CORTEX_SEARCH | Cortex Search daily usage | Credits (STANDARD) |
-| CORTEX_SEARCH_SERVING | Search serving costs | Credits (STANDARD) |
-| DOCUMENT_AI | Document AI extraction | Credits (STANDARD) |
+| CORTEX_SEARCH | Cortex Search daily usage | Credits (TRADITIONAL) |
+| CORTEX_SEARCH_SERVING | Search serving costs | Credits (TRADITIONAL) |
+| DOCUMENT_AI | Document AI extraction | Credits (TRADITIONAL) |
 | CORTEX_CODE_CLI | Cortex Code CLI usage | Credits (AI_SERVICES) |
 | CORTEX_CODE_SNOWSIGHT | Cortex Code Snowsight usage | Credits (AI_SERVICES) |
 | CORTEX_AGENT | Cortex Agent invocations | Credits (AI_SERVICES) |
 | SNOWFLAKE_INTELLIGENCE | Snowflake Intelligence queries | Credits (AI_SERVICES) |
 
+## Parameters
+
+| Parameter | Description |
+|-----------|-------------|
+| `{{DATABASE}}` | Target Snowflake database for all dashboard objects |
+| `{{SCHEMA}}` | Target schema within the database |
+| `{{WAREHOUSE}}` | Warehouse used for queries and scheduled tasks |
+| `{{CREDIT_RATE}}` | Current $/credit rate for the TRADITIONAL tier |
+| `{{HISTORICAL_CREDIT_RATE}}` | Previous $/credit rate before the current rate (used for pre-2026-04-01 data); enter the same number as  `{{HISTORICAL_CREDIT_RATE}}` if the credit rate has not changed|
+| `{{AI_TIER_DISCOUNT_PCT}}` | Discount percentage (0-6) applied to AI_SERVICES tier credits |
+
 ## Setup Instructions
 
 ### Step 1: Run the SQL Setup Script
 
-1. Connect to your Snowflake account with `SYSADMIN` role
+1. Connect to your Snowflake account with `ACCOUNTADMIN` role or role with appropriate privileges
 2. Open `setup.sql` in a Snowflake worksheet
 3. (Optional) Modify the configuration at the top:
    ```sql
@@ -85,20 +96,26 @@ This will create:
 - 1 daily refresh task (runs at 6 AM UTC on `{{WAREHOUSE}}`, auto-resumed)
 - Initial data load for the last 365 days
 
-### Step 2: Deploy Streamlit App
+### Step 2: Create Streamlit Stage
 
 ```sql
 CREATE STAGE IF NOT EXISTS {{DATABASE}}.{{SCHEMA}}.STREAMLIT_STAGE;
-
-PUT file:///path/to/streamlit_app.py @{{DATABASE}}.{{SCHEMA}}.STREAMLIT_STAGE OVERWRITE=TRUE AUTO_COMPRESS=FALSE;
-PUT file:///path/to/cortex_ai_costs_model.yaml @{{DATABASE}}.{{SCHEMA}}.STREAMLIT_STAGE OVERWRITE=TRUE AUTO_COMPRESS=FALSE;
-
-CREATE OR REPLACE STREAMLIT {{DATABASE}}.{{SCHEMA}}.CORTEX_AI_COST_DASHBOARD
-  ROOT_LOCATION='@{{DATABASE}}.{{SCHEMA}}.STREAMLIT_STAGE'
-  MAIN_FILE='/streamlit_app.py'
-  QUERY_WAREHOUSE='{{WAREHOUSE}}'
-  TITLE='Cortex AI Cost Dashboard';
 ```
+
+### Step 3: Upload Semantic Model
+
+1. Open `cortex_ai_costs_model.yaml` and replace the `{{DATABASE}}` and `{{SCHEMA}}` placeholders with your actual values
+2. Upload the resolved file to the stage:
+   ```sql
+   PUT file:///path/to/cortex_ai_costs_model.yaml @{{DATABASE}}.{{SCHEMA}}.STREAMLIT_STAGE OVERWRITE=TRUE AUTO_COMPRESS=FALSE;
+   ```
+
+### Step 4: Create Streamlit App
+
+1. In Snowsight, navigate to **Streamlit** and click **+ Streamlit App**
+2. Select your `{{DATABASE}}`, `{{SCHEMA}}`, and `{{WAREHOUSE}}`
+3. Copy and paste the contents of `streamlit_app.py` into the Streamlit editor
+4. Save and run the app
 
 ## Usage
 

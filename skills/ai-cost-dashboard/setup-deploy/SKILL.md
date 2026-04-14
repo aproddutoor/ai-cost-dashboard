@@ -36,8 +36,9 @@ All object names are configurable. The source files use template placeholders (`
    - Role (text, default: "ACCOUNTADMIN")
    - Credit rate — the customer's current standard $/credit (text, default: "2.88")
    - Historical credit rate — the customer's previous $/credit before current rate (text, default: "3.01")
+   - Tier discount % — AI_SERVICES tier discount percentage, 0-6 (text, default: "0")
 
-2. Store as `CONNECTION`, `DATABASE`, `SCHEMA`, `WAREHOUSE`, `ROLE`, `CREDIT_RATE`, `HISTORICAL_CREDIT_RATE`.
+2. Store as `CONNECTION`, `DATABASE`, `SCHEMA`, `WAREHOUSE`, `ROLE`, `CREDIT_RATE`, `HISTORICAL_CREDIT_RATE`, `AI_TIER_DISCOUNT_PCT`.
 
 **Output:** Confirmed deployment parameters
 
@@ -49,7 +50,7 @@ All object names are configurable. The source files use template placeholders (`
 
 1. **Read** `cortex_ai_cost_dashboard/setup.sql`
 2. **Resolve** the `{{WAREHOUSE}}` placeholder with user's warehouse value
-3. **Update** `{{CREDIT_RATE}}` with user's current credit rate and `{{HISTORICAL_CREDIT_RATE}}` with their historical rate
+3. **Update** `{{CREDIT_RATE}}` with user's current credit rate, `{{HISTORICAL_CREDIT_RATE}}` with their historical rate, and `{{AI_TIER_DISCOUNT_PCT}}` with their AI_SERVICES tier discount (0-6)
 4. **Write** resolved SQL to `/tmp/ai_cost_dashboard_deploy/setup.sql`
 
 5. **Present** deployment plan:
