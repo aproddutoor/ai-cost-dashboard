@@ -11,9 +11,7 @@ description: >
   When users ask about specific users or who is spending, use the user_costs table.
   REST API services have no credits - only token-based dollar costs via COST_USD.
   Dollar costs are computed dynamically based on the CORTEX_ENABLED_CROSS_REGION account parameter.
-  Base rate is $2.00/credit if cross-region is ANY_REGION, $2.20/credit otherwise.
-  Cortex Code (CLI and Snowsight) has a 10% premium applied to the base rate.
-  Cortex Agent and Snowflake Intelligence have a 30% premium applied to the base rate.
+ 
 
 custom_instructions: |
   Always wrap all numeric measure columns (CREDITS, COST_USD, TOKENS, INPUT_TOKENS, OUTPUT_TOKENS,

@@ -164,21 +164,23 @@ def run_query(sql):
         return st.connection("snowflake").query(sql)
 
 def show_df(df, **kwargs):
-    st.dataframe(df, **kwargs)
+    fmt = {}
+    for col in df.columns:
+        cl = col.upper()
+        if cl in ("COST ($)", "COST_USD", "RATE ($/CREDIT)"):
+            fmt[col] = "${:,.2f}"
+        elif cl in ("CREDITS",):
+            fmt[col] = "{:,.3f}"
+        elif cl in ("TOKENS", "INPUT_TOKENS", "OUTPUT_TOKENS", "REQUESTS", "REQUEST_COUNT", "CACHE_READ_TOKENS", "CACHE_WRITE_TOKENS"):
+            fmt[col] = "{:,.0f}"
+    numeric_cols = list(fmt.keys())
+    for c in numeric_cols:
+        if c in df.columns:
+            df[c] = pd.to_numeric(df[c], errors="coerce")
+    st.dataframe(df.style.format(fmt, na_rep=""), **kwargs)
 
 def fmt_df(df):
-    out = df.copy()
-    for col in out.columns:
-        cl = col.upper()
-        if cl in ("COST ($)", "COST_USD"):
-            out[col] = out[col].apply(lambda x: f"${x:,.2f}" if pd.notnull(x) else "")
-        elif cl in ("CREDITS",):
-            out[col] = out[col].apply(lambda x: f"{x:,.3f}" if pd.notnull(x) else "")
-        elif cl in ("TOKENS", "INPUT_TOKENS", "OUTPUT_TOKENS", "REQUESTS", "REQUEST_COUNT"):
-            out[col] = out[col].apply(lambda x: f"{int(x):,d}" if pd.notnull(x) else "")
-        elif cl in ("RATE ($/CREDIT)",):
-            out[col] = out[col].apply(lambda x: f"${x:,.2f}" if pd.notnull(x) else "")
-    return out
+    return df
 
 def run_procedure(sql):
     if IS_SIS:

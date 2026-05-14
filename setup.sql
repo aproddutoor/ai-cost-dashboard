@@ -540,8 +540,23 @@ BEGIN
     rows_affected := SQLROWCOUNT;
     result := OBJECT_INSERT(result, ''CORTEX_AI_UNIFIED_COSTS'', rows_affected);
 
-    -- Apply dynamic credit rates to unified costs based on service type
-    -- AI Services (CoCo, Agent, SI): tiered rate with discount, region-dependent
+    -- Cortex Code before April 2026: free ($0)
+    UPDATE CORTEX_AI_UNIFIED_COSTS tgt
+    SET COST_USD = 0
+    WHERE tgt.SERVICE_NAME IN (''CORTEX_CODE_CLI'', ''CORTEX_CODE_SNOWSIGHT'')
+      AND tgt.USAGE_DATE < ''2026-04-01'';
+
+    -- Agent/SI before April 2026: standard TRADITIONAL rate
+    UPDATE CORTEX_AI_UNIFIED_COSTS tgt
+    SET COST_USD = COALESCE(tgt.CREDITS, 0) * br.BASE_RATE_PER_CREDIT
+    FROM CREDIT_BASE_RATES br
+    WHERE br.SERVICE_TIER = ''TRADITIONAL''
+      AND br.REGION_TYPE = ''ANY''
+      AND tgt.SERVICE_NAME IN (''CORTEX_AGENT'', ''SNOWFLAKE_INTELLIGENCE'')
+      AND tgt.USAGE_DATE < ''2026-04-01''
+      AND tgt.USAGE_DATE BETWEEN br.EFFECTIVE_START_DATE AND br.EFFECTIVE_END_DATE;
+
+    -- AI Services (CoCo, Agent, SI) from April 2026: tiered rate with discount, region-dependent
     UPDATE CORTEX_AI_UNIFIED_COSTS tgt
     SET COST_USD = COALESCE(tgt.CREDITS, 0) * br.BASE_RATE_PER_CREDIT * (1 - br.TIER_DISCOUNT_PCT / 100)
     FROM CREDIT_BASE_RATES br
@@ -550,7 +565,7 @@ BEGIN
       AND tgt.SERVICE_NAME IN (''CORTEX_CODE_CLI'', ''CORTEX_CODE_SNOWSIGHT'', ''CORTEX_AGENT'', ''SNOWFLAKE_INTELLIGENCE'')
       AND tgt.USAGE_DATE BETWEEN br.EFFECTIVE_START_DATE AND br.EFFECTIVE_END_DATE;
 
-    -- All other credit-based services: standard rate (no region classification)
+    -- All other credit-based services: standard rate
     UPDATE CORTEX_AI_UNIFIED_COSTS tgt
     SET COST_USD = COALESCE(tgt.CREDITS, 0) * br.BASE_RATE_PER_CREDIT
     FROM CREDIT_BASE_RATES br
@@ -843,8 +858,23 @@ BEGIN
 
     rows_affected := SQLROWCOUNT;
 
-    -- Apply dynamic credit rates based on service type
-    -- AI Services (CoCo, Agent, SI): tiered rate with discount, region-dependent
+    -- Cortex Code before April 2026: free ($0)
+    UPDATE USER_AI_COSTS tgt
+    SET COST_USD = 0
+    WHERE tgt.SERVICE_NAME IN (''CORTEX_CODE_CLI'', ''CORTEX_CODE_SNOWSIGHT'')
+      AND tgt.USAGE_DATE < ''2026-04-01'';
+
+    -- Agent/SI before April 2026: standard TRADITIONAL rate
+    UPDATE USER_AI_COSTS tgt
+    SET COST_USD = COALESCE(tgt.CREDITS, 0) * br.BASE_RATE_PER_CREDIT
+    FROM CREDIT_BASE_RATES br
+    WHERE br.SERVICE_TIER = ''TRADITIONAL''
+      AND br.REGION_TYPE = ''ANY''
+      AND tgt.SERVICE_NAME IN (''CORTEX_AGENT'', ''SNOWFLAKE_INTELLIGENCE'')
+      AND tgt.USAGE_DATE < ''2026-04-01''
+      AND tgt.USAGE_DATE BETWEEN br.EFFECTIVE_START_DATE AND br.EFFECTIVE_END_DATE;
+
+    -- AI Services (CoCo, Agent, SI) from April 2026: tiered rate with discount, region-dependent
     UPDATE USER_AI_COSTS tgt
     SET COST_USD = COALESCE(tgt.CREDITS, 0) * br.BASE_RATE_PER_CREDIT * (1 - br.TIER_DISCOUNT_PCT / 100)
     FROM CREDIT_BASE_RATES br
@@ -853,7 +883,7 @@ BEGIN
       AND tgt.SERVICE_NAME IN (''CORTEX_CODE_CLI'', ''CORTEX_CODE_SNOWSIGHT'', ''CORTEX_AGENT'', ''SNOWFLAKE_INTELLIGENCE'')
       AND tgt.USAGE_DATE BETWEEN br.EFFECTIVE_START_DATE AND br.EFFECTIVE_END_DATE;
 
-    -- All other credit-based services: standard rate (no region classification)
+    -- All other credit-based services: standard rate
     UPDATE USER_AI_COSTS tgt
     SET COST_USD = COALESCE(tgt.CREDITS, 0) * br.BASE_RATE_PER_CREDIT
     FROM CREDIT_BASE_RATES br
