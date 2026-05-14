@@ -56,8 +56,6 @@ This applies to **AI_SERVICES tier only** — TRADITIONAL services use a flat ra
 | CORTEX_PROVISIONED_THROUGHPUT | PTU consumption | Credits (TRADITIONAL) |
 | CORTEX_REST_API | REST API calls | $ per 1M tokens |
 | CORTEX_SEARCH | Cortex Search daily usage | Credits (TRADITIONAL) |
-| CORTEX_SEARCH_SERVING | Search serving costs | Credits (TRADITIONAL) |
-| DOCUMENT_AI | Document AI extraction | Credits (TRADITIONAL) |
 | CORTEX_CODE_CLI | Cortex Code CLI usage | Credits (AI_SERVICES) |
 | CORTEX_CODE_SNOWSIGHT | Cortex Code Snowsight usage | Credits (AI_SERVICES) |
 | CORTEX_AGENT | Cortex Agent invocations | Credits (AI_SERVICES) |
@@ -80,7 +78,7 @@ This applies to **AI_SERVICES tier only** — TRADITIONAL services use a flat ra
 
 1. Connect to your Snowflake account with `ACCOUNTADMIN` role or role with appropriate privileges
 2. Open `setup.sql` in a Snowflake worksheet
-3. (Optional) Modify the configuration at the top:
+3. **Required:** Modify the parameters above in BOTH the `setup.sql` file and the `cortex_ai_costs_model.yaml` file (replace `{{DATABASE}}`, `{{SCHEMA}}`, and `{{WAREHOUSE}}` with your actual values):
    ```sql
    USE ROLE ACCOUNTADMIN; -- Use role with appropriate privileges(Create DB, Create Task, IMPORTED PRIVILEGES on SNOWFLAKE DB, USAGE ON WAREHOUSE)
    USE WAREHOUSE {{WAREHOUSE}};

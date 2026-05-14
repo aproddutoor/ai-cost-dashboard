@@ -6,7 +6,7 @@ description: >
   and CACHE_READ_TOKENS/CACHE_WRITE_TOKENS for Cortex Code cache token details.
   The user_costs table provides per-user, per-query attribution including COST_USD.
   Services tracked: CORTEX_AISQL, CORTEX_ANALYST, CORTEX_DOCUMENT_PROCESSING, CORTEX_REST_API,
-  CORTEX_SEARCH, CORTEX_SEARCH_SERVING, CORTEX_CODE_CLI, CORTEX_CODE_SNOWSIGHT, CORTEX_AGENT, and SNOWFLAKE_INTELLIGENCE.
+  CORTEX_SEARCH, CORTEX_CODE_CLI, CORTEX_CODE_SNOWSIGHT, CORTEX_AGENT, and SNOWFLAKE_INTELLIGENCE.
   When users ask about total costs, credits, spending, or dollars, prefer the unified_costs table.
   When users ask about specific users or who is spending, use the user_costs table.
   REST API services have no credits - only token-based dollar costs via COST_USD.
@@ -78,7 +78,6 @@ tables:
           - CORTEX_AISQL
           - CORTEX_ANALYST
           - CORTEX_SEARCH
-          - CORTEX_SEARCH_SERVING
           - CORTEX_DOCUMENT_PROCESSING
           - CORTEX_CODE_CLI
           - CORTEX_CODE_SNOWSIGHT

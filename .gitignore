@@ -1,2 +1,4 @@
 output/
 .DS_Store
+PENDING_FIXES.md
+FINDINGS_cortex_search_double_count.md
