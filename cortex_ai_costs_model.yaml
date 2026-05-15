@@ -120,7 +120,8 @@ tables:
           Estimated dollar cost. For credit-based services: credits * dynamic rate per credit.
           The rate depends on the CORTEX_ENABLED_CROSS_REGION parameter (base $2.00 or $2.20)
           with service-specific premiums: +10% for Cortex Code, +30% for Agent/SI.
-          For REST API: (input_tokens * input_rate + output_tokens * output_rate) / 1M * (1 - discount%).
+          For REST API: (input_tokens * input_rate + cache_read_tokens * cache_read_rate + output_tokens * output_rate) / 1M.
+          Cache read tokens only qualify for the discounted cache rate when >= 1024 tokens per request.
         expr: COST_USD
         data_type: NUMBER
         default_aggregation: sum
