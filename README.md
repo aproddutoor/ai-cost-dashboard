@@ -14,10 +14,14 @@ This dashboard aggregates usage data from Cortex AI service views in `SNOWFLAKE.
 
 Services are classified into two tiers:
 
-| Tier | Services |
-|------|----------|
-| AI_SERVICES | Cortex Code CLI, Cortex Code Snowsight, Cortex Agent, Snowflake Intelligence |
-| TRADITIONAL | All other services (AISQL, Analyst, Search, Document Processing, etc.) |
+| Tier | Services | Transition Date |
+|------|----------|----------------|
+| AI_SERVICES | Cortex Code CLI, Cortex Code Snowsight, Cortex Code Desktop, Cortex Agent, Snowflake Intelligence | April 2026 |
+| AI_SERVICES | AISQL, Analyst, Search, Document Processing, Functions Query | June 2026 |
+| TRADITIONAL | Fine-tuning, Provisioned Throughput | No transition (stays TRADITIONAL) |
+| Token-based → AI_SERVICES | REST API | June 2026 |
+
+**Note:** Cortex Code (all surfaces) was free before April 2026. Agent/SI used TRADITIONAL rates before April 2026.
 
 ### Credit Rates (`CREDIT_BASE_RATES` table) - Customize with your account pricing
 
@@ -25,8 +29,8 @@ Services are classified into two tiers:
 |--------------|-------------|-----------|---------------|----------------|--------|
 | AI_SERVICES | GLOBAL | $2.00 | {{AI_TIER_DISCOUNT_PCT}}% | varies | 2026-04-01 onwards |
 | AI_SERVICES | REGIONAL | $2.20 | {{AI_TIER_DISCOUNT_PCT}}% | varies | 2026-04-01 onwards |
-| TRADITIONAL | ANY | $3.00 | 0% | $3.00/credit | 2026-04-01 onwards |
-| TRADITIONAL | ANY | $3.00 | 0% | $3.00/credit | 2025-01-01 to 2026-03-31 |
+| TRADITIONAL | ANY | {{CREDIT_RATE}} | 0% | {{CREDIT_RATE}}/credit | 2026-04-01 onwards |
+| TRADITIONAL | ANY | {{HISTORICAL_CREDIT_RATE}} | 0% | {{HISTORICAL_CREDIT_RATE}}/credit | 2025-01-01 to 2026-03-31 |
 
 ### Region Detection
 
@@ -58,6 +62,7 @@ This applies to **AI_SERVICES tier only** — TRADITIONAL services use a flat ra
 | CORTEX_SEARCH | Cortex Search daily usage | Credits (TRADITIONAL) |
 | CORTEX_CODE_CLI | Cortex Code CLI usage | Credits (AI_SERVICES) |
 | CORTEX_CODE_SNOWSIGHT | Cortex Code Snowsight usage | Credits (AI_SERVICES) |
+| CORTEX_CODE_DESKTOP | Cortex Code Desktop usage | Credits (AI_SERVICES) |
 | CORTEX_AGENT | Cortex Agent invocations | Credits (AI_SERVICES) |
 | SNOWFLAKE_INTELLIGENCE | Snowflake Intelligence queries | Credits (AI_SERVICES) |
 
@@ -136,7 +141,7 @@ CREATE STAGE IF NOT EXISTS {{DATABASE}}.{{SCHEMA}}.STREAMLIT_STAGE;
 | By User | Per-user cost breakdown with drill-down to individual queries |
 | Cortex Agent | Costs by agent name (nulls shown as 'API CALL'), with daily detail |
 | Snowflake Intelligence | Costs by SI name (nulls shown as 'API CALL'), with daily detail |
-| Cortex Code | Credits by user for the last 30 days — Snowsight grid on top, CLI grid below. Rows = users (A-Z), columns = dates (newest → oldest), values rounded to 2 decimals |
+| Cortex Code | Credits by user for the last 30 days — Snowsight grid on top, CLI grid below, Desktop grid at bottom. Rows = users (A-Z), columns = dates (newest → oldest), values rounded to 2 decimals. Desktop section includes CSV download. |
 
 ### Cortex Analyst Chatbot
 

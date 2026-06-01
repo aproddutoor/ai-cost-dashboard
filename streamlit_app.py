@@ -660,6 +660,23 @@ with tab7:
         st.download_button("Download CSV", cli_pivot.to_csv(index=False), "coco_cli_credits.csv", "text/csv", key="dl_coco_cli")
     else:
         st.info("No Cortex Code CLI usage found.")
+    coco_desktop_df = run_query(f"""
+        SELECT USAGE_DATE, FULL_NAME AS USER_NAME, SUM(CREDITS) AS CREDITS
+        FROM {SCHEMA_PREFIX}.USER_AI_COSTS
+        WHERE SERVICE_NAME = 'CORTEX_CODE_DESKTOP'
+          AND USAGE_DATE >= DATEADD('day', -30, CURRENT_DATE())
+        GROUP BY 1, 2
+    """)
+    st.markdown("**Cortex Code Desktop — Credits by Date & User**")
+    if not coco_desktop_df.empty:
+        desk_pivot = coco_desktop_df.pivot_table(index="USER_NAME", columns="USAGE_DATE", values="CREDITS", aggfunc="sum")
+        desk_pivot = desk_pivot.reindex(sorted(desk_pivot.columns, reverse=True), axis=1)
+        desk_pivot.columns = [str(c) for c in desk_pivot.columns]
+        desk_pivot = desk_pivot.round(2).reset_index().sort_values("USER_NAME").reset_index(drop=True)
+        show_df(fmt_df(desk_pivot), use_container_width=True, height=400)
+        st.download_button("Download CSV", desk_pivot.to_csv(index=False), "coco_desktop_credits.csv", "text/csv", key="dl_coco_desktop")
+    else:
+        st.info("No Cortex Code Desktop usage found.")
 
 st.markdown("")
 st.subheader("💬 Ask Questions About Your AI Costs")
